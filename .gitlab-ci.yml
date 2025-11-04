@@ -1,0 +1,33 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_DRIVER: overlay2
+
+build:
+  stage: build
+  image: node:20
+  script:
+    - cd dog-proxy-server && npm ci && npm run build
+    - cd ../dog-gallery && npm ci && npm run build
+  artifacts:
+    paths:
+      - dog-proxy-server/dist
+      - dog-gallery/dist
+
+test:
+  stage: test
+  image: cypress/base:18
+  script:
+    - cd dog-gallery && npx cypress run
+
+deploy:
+  stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker-compose up -d --build
